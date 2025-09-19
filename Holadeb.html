@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cheques ISR DORIPLAST</title>
+  <style>
+    :root{font-family: Poppins, Helvetica, sans-serif;color:#222}
+    body{margin:20px;background:#f6f7fb}
+    .container{max-width:900px;margin:0 auto;background:#fff;padding:18px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    h1{font-size:20px;margin:0 0 12px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+    input[type="text"]{flex:1;padding:10px;border-radius:8px;border:1px solid #ddd}
+    button{padding:10px 12px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer}
+    .columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .card{padding:12px;border-radius:8px;border:1px solid #eee;background:linear-gradient(180deg,#fff,#fbfcff)}
+    ul{list-style:none;padding:0;margin:0}
+    li{padding:8px;border-radius:6px;margin-bottom:6px;background:#fcfcfd;border:1px solid #f1f3f8}
+    li.match{background:linear-gradient(90deg,#fff7d6,#fff);border-color:#f6e9b8}
+    .note{font-size:12px;color:#666;margin-top:8px}
+    .counts{font-size:13px;color:#444;margin-bottom:6px}
+    .controls .small{padding:8px 10px;font-size:14px}
+    .row{display:flex;gap:10px;align-items:center}
+    .highlight{background:yellow}
+    .footer{font-size:13px;color:#666;margin-top:12px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Busqueda</h1>
+    <div class="controls">
+      <input id="q" type="text" placeholder="Busca por nombre (ej: Cristian)" autofocus />
+      <button id="showAll" class="small">Mostrar todo</button>
+      <button id="onlyYes" class="small">Sólo que contestaron</button>
+      <button id="onlyNo" class="small">Sólo que no contestaron</button>
+      <button id="copyList" class="small">Copiar resultados</button>
+    </div>
+
+    <div class="counts" id="counts"></div>
+
+    <div class="columns" id="columns">
+      <div class="card">
+        <strong>Personas que NO contestaron</strong>
+        <ul id="noList">
+          <li>Cristian Gustavo Castro Melgar</li>
+          <li>Henry Bagner López Juárez</li>
+          <li>Kevin Hordan Antonio Estrada</li>
+          <li>Levi Moisés Morales Mendoza</li>
+          <li>Carlos Daniel Guil Zacarias <em>(NUMERO EQUIVOCADO)</em></li>
+          <li>Walter Eduardo Méndez Estrada</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <strong>Personas que SÍ contestaron</strong>
+        <ul id="yesList">
+          <li>Herber Edilson Gonsales Valenzuela</li>
+          <li>Néstor Oswaldo Garcia Gonzales</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="note">Usa la caja de búsqueda para filtrar por nombre. Los botones muestran sólo la columna correspondiente o todo. Haz doble clic en un nombre para marcarlo como revisado.</div>
+  </div>
+
+  <script>
+    const q = document.getElementById('q');
+    const noList = Array.from(document.querySelectorAll('#noList li'));
+    const yesList = Array.from(document.querySelectorAll('#yesList li'));
+    const counts = document.getElementById('counts');
+    const showAll = document.getElementById('showAll');
+    const onlyYes = document.getElementById('onlyYes');
+    const onlyNo = document.getElementById('onlyNo');
+    const copyList = document.getElementById('copyList');
+    const columns = document.getElementById('columns');
+
+    function updateCounts(){
+      counts.textContent = `Total NO: ${noList.length} — Total SÍ: ${yesList.length}`;
+    }
+    updateCounts();
+
+    function normalize(s){
+      return s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+    }
+
+    function filter(){
+      const term = normalize(q.value.trim());
+      let visibleNo = 0, visibleYes = 0;
+      [...noList, ...yesList].forEach(li => {
+        const text = normalize(li.textContent);
+        if(!term || text.includes(term)){
+          li.style.display = '';
+          // highlight
+          if(term){
+            const regex = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'ig');
+            const original = li.textContent;
+            li.innerHTML = original.replace(regex, match => `<span class="highlight">${match}</span>`);
+          } else {
+            // remove highlights
+            li.innerHTML = li.textContent;
+          }
+          li.classList.toggle('match', !!term);
+          if(li.parentElement.id === 'noList') visibleNo++;
+          else visibleYes++;
+        } else {
+          li.style.display = 'none';
+        }
+      });
+      counts.textContent = `Visible NO: ${visibleNo} — Visible SÍ: ${visibleYes} (Total NO: ${noList.length}, Total SÍ: ${yesList.length})`;
+    }
+
+    q.addEventListener('input', filter);
+
+    showAll.addEventListener('click', ()=>{
+      columns.style.display = '';
+      noList.forEach(li=> li.style.display='');
+      yesList.forEach(li=> li.style.display='');
+      q.value='';
+      filter();
+    });
+
+    onlyYes.addEventListener('click', ()=>{
+      noList.forEach(li=> li.style.display='none');
+      yesList.forEach(li=> li.style.display='');
+      q.value='';
+      filter();
+    });
+
+    onlyNo.addEventListener('click', ()=>{
+      yesList.forEach(li=> li.style.display='none');
+      noList.forEach(li=> li.style.display='');
+      q.value='';
+      filter();
+    });
+
+    // double click to toggle reviewed state
+    [...noList, ...yesList].forEach(li => {
+      li.addEventListener('dblclick', ()=>{
+        li.style.textDecoration = li.style.textDecoration === 'line-through' ? '' : 'line-through';
+      });
+    });
+
+    copyList.addEventListener('click', ()=>{
+      const visible = [...noList, ...yesList].filter(li => li.style.display !== 'none');
+      const text = visible.map(li => `${li.parentElement.previousElementSibling ? '' : ''}${li.textContent} [${li.parentElement.id==='noList'?'NO':'SI'}]`).join('\n');
+      navigator.clipboard.writeText(text).then(()=>{
+        alert('Resultados copiados al portapapeles.');
+      }).catch(()=>{
+        alert('No se pudo copiar. Selecciona y copia manualmente.');
+      });
+    });
+  </script>
+</body>
+</html>
